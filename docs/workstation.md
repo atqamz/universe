@@ -118,9 +118,22 @@ Raising the broker's idle time with `UNITY_AUTH_BROKER_IDLE_MS` was tried and dr
 
 ## Agents
 
-Universe owns `agents/GLOBAL.md`, `agents/CODING.md`, the bootstrap files in `agents/bootstrap`, and the `agents/skills.ref` pin. `atqamz/skills` owns skill content. Universe does not manage harness settings beyond the marked bootstrap files and the `instructions` entry in `~/.config/opencode/opencode.json`.
+Universe owns `agents/GLOBAL.md` and the `agents/skills.ref` pin. `atqamz/skills` owns skill content. Universe does not manage harness settings.
 
-`agents/link` installs `~/AGENTS.md` as a symlink to `agents/GLOBAL.md`, `~/CODING.md` as a symlink to `agents/CODING.md`, writes the marked bootstrap files for Claude Code, Codex, and omp, and adds `~/AGENTS.md` to OpenCode's `instructions`. `agents/skills-install` installs the `atqamz/skills` release pinned in `agents/skills.ref` with `gh skill` into `~/.agents/skills`, `~/.claude/skills`, and `~/.config/opencode/skills`. Codex and omp read `~/.agents/skills`.
+`agents/link` symlinks `agents/GLOBAL.md` to the global file of each coding agent:
+
+| Agent | Path | Source |
+|---|---|---|
+| Claude Code | `~/.claude/CLAUDE.md` | [memory](https://code.claude.com/docs/en/memory) |
+| Codex | `~/.codex/AGENTS.md` | [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) |
+| OpenCode | `~/.config/opencode/AGENTS.md` | [instructions](https://opencode.ai/docs/rules/) |
+| omp | `~/.omp/agent/AGENTS.md` | [context files](https://github.com/can1357/oh-my-pi/blob/main/docs/context-files.md) |
+| Antigravity | `~/.gemini/AGENTS.md` | [rules](https://antigravity.google/docs/rules-workflows) |
+| pi | `~/.pi/agent/AGENTS.md` | [context files](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/configuration.md#context-files) |
+
+There is no `~/AGENTS.md`: Codex and OpenCode also read `AGENTS.md` from the folder they work in or its parents, so a copy in `$HOME` would load the same rules twice. `agents/link` removes the `~/AGENTS.md` link, the `~/CODING.md` link, the unedited bootstrap files and the OpenCode `instructions` entry that earlier versions added.
+
+`agents/skills-install` installs the `atqamz/skills` release pinned in `agents/skills.ref` with `gh skill` into `~/.agents/skills`, `~/.claude/skills`, and `~/.config/opencode/skills`. Codex and omp read `~/.agents/skills`. It installs over the old copies and removes the skills that the pinned release no longer has only after every install succeeded. A file that a release drops from a skill it keeps stays until the skill folder is deleted.
 
 `gh skill` injects source metadata and treats pinned skills as fixed. `gh skill update` skips them; bump `agents/skills.ref` and rerun `agents/skills-install` to move. To change skill content, open a pull request in `atqamz/skills`; `ci.yaml` checks it, and a green `main` lets `cd.yaml` publish `v0.3.<run-number>` automatically, then bump the pin here.
 

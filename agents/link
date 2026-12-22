@@ -5,29 +5,44 @@ root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd -- "$root/.." && pwd)"
 bootstrap_marker='<!-- universe bootstrap: managed by ~/universe/agents/link -->'
 
-link_owned() {
-  local source="$1"
-  local target="$2"
+is_bootstrap() {
+  local line
+
+  for line in '@~/AGENTS.md' 'Read and follow ~/AGENTS.md before acting.'; do
+    if printf '%s\n' "$bootstrap_marker" "$line" | cmp -s -- - "$1"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+link_global() {
+  local target="$1"
   local source_real target_real
 
   mkdir -p -- "$(dirname -- "$target")"
+  source_real="$(readlink -f -- "$root/GLOBAL.md")"
 
   if [ -L "$target" ]; then
-    source_real="$(readlink -f -- "$source")"
     target_real="$(readlink -f -- "$target" 2>/dev/null || true)"
     if [ "$target_real" = "$source_real" ]; then
       return
     fi
-    echo "refusing to replace foreign symlink: $target" >&2
-    return 1
-  fi
-
-  if [ -e "$target" ]; then
+    case "$target_real" in
+      "$repo_root"/*) rm -f -- "$target" ;;
+      *)
+        echo "refusing to replace foreign symlink: $target" >&2
+        return 1
+        ;;
+    esac
+  elif [ -f "$target" ] && is_bootstrap "$target"; then
+    rm -f -- "$target"
+  elif [ -e "$target" ]; then
     echo "refusing to replace existing path: $target" >&2
     return 1
   fi
 
-  ln -s -- "$source" "$target"
+  ln -s -- "$root/GLOBAL.md" "$target"
   echo "linked $target"
 }
 
@@ -49,77 +64,45 @@ remove_owned_symlink() {
   esac
 }
 
-install_bootstrap() {
-  local source="$1"
-  local target="$2"
-  local target_real
+link_global "$HOME/.claude/CLAUDE.md"
+link_global "$HOME/.codex/AGENTS.md"
+link_global "$HOME/.config/opencode/AGENTS.md"
+link_global "$HOME/.omp/agent/AGENTS.md"
+link_global "$HOME/.gemini/AGENTS.md"
+link_global "$HOME/.pi/agent/AGENTS.md"
 
-  mkdir -p -- "$(dirname -- "$target")"
+remove_owned_symlink "$HOME/AGENTS.md" || true
+remove_owned_symlink "$HOME/CODING.md" || true
 
-  if [ -L "$target" ]; then
-    target_real="$(readlink -f -- "$target" 2>/dev/null || true)"
-    case "$target_real" in
-      "$repo_root"/*) rm -f -- "$target" ;;
-      *)
-        echo "refusing to replace foreign symlink: $target" >&2
-        return 1
-        ;;
-    esac
-  elif [ -f "$target" ]; then
-    if cmp -s -- "$source" "$target"; then
-      return
-    fi
-    if ! grep -qF -- "$bootstrap_marker" "$target"; then
-      echo "refusing to replace existing file: $target" >&2
-      return 1
-    fi
-  elif [ -e "$target" ]; then
-    echo "refusing to replace existing path: $target" >&2
-    return 1
-  fi
-
-  cp -- "$source" "$target"
-  echo "installed $target"
-}
-
-legacy_global="$(readlink -- "$HOME/AGENTS.md" 2>/dev/null || true)"
-case "$legacy_global" in
-  "$repo_root/agents/global.md"|"$repo_root/agents/AGENTS.md")
-    rm -f -- "$HOME/AGENTS.md"
-    ;;
-esac
-
-link_owned "$root/GLOBAL.md" "$HOME/AGENTS.md"
-link_owned "$root/CODING.md" "$HOME/CODING.md"
-
-install_bootstrap "$root/bootstrap/claude.md" "$HOME/.claude/CLAUDE.md"
-install_bootstrap "$root/bootstrap/codex.md" "$HOME/.codex/AGENTS.md"
-install_bootstrap "$root/bootstrap/agents.md" "$HOME/.agents/AGENTS.md"
-
-opencode_config="$HOME/.config/opencode/opencode.json"
-opencode_ready=0
-if [ -f "$opencode_config" ]; then
-  if command -v jq >/dev/null 2>&1; then
-    tmp="$(mktemp)"
-    jq --arg p "$HOME/AGENTS.md" '
-      if ((.instructions // []) | index($p)) then .
-      else .instructions = ((.instructions // []) + [$p])
-      end
-    ' "$opencode_config" > "$tmp"
-    if cmp -s -- "$opencode_config" "$tmp"; then
-      rm -f -- "$tmp"
-    else
-      mv -- "$tmp" "$opencode_config"
-      echo "updated $opencode_config"
-    fi
-    opencode_ready=1
+if [ -f "$HOME/.agents/AGENTS.md" ] && [ ! -L "$HOME/.agents/AGENTS.md" ] && grep -qF -- "$bootstrap_marker" "$HOME/.agents/AGENTS.md"; then
+  if is_bootstrap "$HOME/.agents/AGENTS.md"; then
+    rm -f -- "$HOME/.agents/AGENTS.md"
+    echo "removed $HOME/.agents/AGENTS.md"
   else
-    echo "jq is required to add $HOME/AGENTS.md to $opencode_config" >&2
+    echo "refusing to remove existing file: $HOME/.agents/AGENTS.md" >&2
   fi
 fi
 
-if [ "$opencode_ready" = 1 ]; then
-  remove_owned_symlink "$HOME/.config/opencode/AGENTS.md" || true
+opencode_config="$HOME/.config/opencode/opencode.json"
+if [ -f "$opencode_config" ] && grep -qF -- "$HOME/AGENTS.md" "$opencode_config"; then
+  if command -v jq >/dev/null 2>&1; then
+    tmp="$(mktemp)"
+    if jq --arg p "$HOME/AGENTS.md" '
+      if ((.instructions // []) | index($p)) then
+        .instructions -= [$p] | if .instructions == [] then del(.instructions) else . end
+      else .
+      end
+    ' "$opencode_config" > "$tmp"; then
+      cat -- "$tmp" > "$opencode_config"
+      echo "updated $opencode_config"
+    else
+      echo "warning: cannot parse $opencode_config, remove $HOME/AGENTS.md from it by hand" >&2
+    fi
+    rm -f -- "$tmp"
+  else
+    echo "jq is required to remove $HOME/AGENTS.md from $opencode_config" >&2
+    exit 1
+  fi
 fi
 
 for skills_root in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.codex/skills" "$HOME/.config/opencode/skills"; do
