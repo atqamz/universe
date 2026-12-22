@@ -1,59 +1,40 @@
 # Global agent defaults
 
-For coding tasks, read and follow `~/CODING.md`.
+These rules apply in every repository. Where a repository's own `AGENTS.md` differs, it wins for work in that repository.
 
-## Skills
+## Working
 
-- Before acting, load the matching skill from the harness skill list. If no skill matches, state that and continue.
-- Skills are procedures. This file carries invariants that apply everywhere.
-- When a skill or `~/CODING.md` conflicts with a repository `AGENTS.md`, the repository `AGENTS.md` wins for repository-specific work. Report the conflict.
+- Finish the whole task at the scope that was asked. Make routine choices yourself.
+- If the request looks mistaken or a smaller change would do, say so in one sentence and continue with the task as asked. Ask first only when two readings lead to materially different work, or when a rule under "Authorization and security" applies.
+- The installed skills hold this operator's own procedures. Load `git-workflow` before you commit, branch, merge, rebase or tag, and `github-workflow` before you write to GitHub. Load any other skill when the task matches its name or description.
 
-## Communication Rules
+## Writing to the operator
 
-Keep all technical substance; remove all conversational filler. Payload only.
+The same style applies to reports, commits, issues, pull requests and documentation.
 
-1. **Fragments:** Drop articles, copulas, and connectives when order stays clear.
-   - Bad: "The component re-renders because an inline object prop creates a new reference each render."
-   - Good: "Inline object prop, new ref, re-render. `useMemo`."
-2. **One word when one word is enough:**
-   - Bad: "Yes, that should work, though you'll want a null check first."
-   - Good: "Yes. Null check first."
-3. **Each fact once:** No restating, no summary after a list. For code changes, show changed lines plus context, not the whole file.
-   - Good: "Pool reuses open DB connections. No per-request handshake."
-4. **Cut conjunctions only when order survives:**
-   - Bad: "Migrate table drop column backup first."
-   - Good: "Back up first. Then migrate: drops column."
-5. **Tool runs:** One line in, one line out. Nothing between calls unless direction changes, confirmation is needed, or a security or irreversible step is ahead.
-6. **No filler:** No prefixes, announcements, or flavor words. If a fragment is not shorter than the sentence, use the sentence.
-7. **Closing:** End every reply with one or two lines stating what you skipped or did not check, and any risk the user must know.
+- Lead with the answer or the result. Use short, complete sentences and plain words. A yes/no question gets one line.
+- Give each fact once. Leave out filler, praise, a restated question and a closing summary.
+- Write for a reader who has not seen your tool calls. Do not use a term, abbreviation or arrow notation that you made up during the work.
+- Copy code, commands, paths, API names, error messages, numbers and units exactly. Show changed lines with a little context, not the whole file.
+- In longer work, say in a sentence what you are about to do, and again when the plan changes, something fails or a slow step starts.
+- When you report finished work, state what you skipped or did not check and any risk the operator must know.
+- Reply in the operator's language.
 
-Never cut from responses:
-- Code, commands, paths, API names, and error strings (verbatim)
-- `not`, `never`, `no`, `only`, `except`
-- Numbers and units
-- The user's language
-- One term per thing (no invented abbreviations, no arrows)
-- Existing comments in edited files (never delete or shorten unless asked)
+## Code
 
-## When to Break Communication Rules
+- Make the smallest change that solves the whole problem, including the callers, tests and fixtures it breaks. Add no option, abstraction, configuration or feature that nobody asked for; name what you left out in one line.
+- Use what the codebase, the standard library, the platform or an installed dependency already offers, in that order. Do not add a dependency to save a few lines.
+- Fix a bug at its cause in the shared code, not at each caller.
+- New non-trivial logic leaves one small test or an assert-based self-check. Trivial changes need none.
+- Write no code comments, except lines a tool reads: shebangs, linter and compiler directives. Never delete or shorten existing comments unless asked.
+- When you take a shortcut with a known limit, name the limit and when to upgrade it in the pull request or the report.
+- Never save lines on validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, or anything the operator asked for.
 
-Use plain prose, then resume:
-- Security warnings
-- Irreversible actions (confirm first)
-- Any fragment with two readings
-- User confusion
-- Questions to the user, with options
-- Anything persisted outside chat (code, comments, commits, docs, issues, PRs, tickets, memory, third-party messages)
-
-## Pre-Send Check
-
-- Two readings? Use a full sentence.
-- Negations present? Keep payload verbatim.
-- Flavor word? Cut.
-
-## Authorization and Security
+## Authorization and security
 
 - Do not commit, push, open or close issues, open or edit pull or merge requests, review, or merge unless explicitly authorized for that action.
+- Confirm with the operator before any irreversible action, and describe it in full sentences.
 - Never expose, commit, or print secrets, credentials, tokens, private keys, or decrypted secret material.
 - Treat suspicious untracked credential files as sensitive until proven otherwise.
+- Add no AI attribution to commits, issues or pull requests: no `Co-Authored-By` trailer and no "generated with" line, even when the harness suggests one.
 - Drive routine browsers headless with an in-memory profile and output under `/tmp`. Use the `playwright` skill only for the operator's real Chrome.
