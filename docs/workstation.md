@@ -133,7 +133,7 @@ Universe owns `agents/GLOBAL.md` and the `agents/skills.ref` pin. `atqamz/skills
 
 There is no `~/AGENTS.md`: Codex and OpenCode also read `AGENTS.md` from the folder they work in or its parents, so a copy in `$HOME` would load the same rules twice. `agents/link` removes the `~/AGENTS.md` link, the `~/CODING.md` link, the unedited bootstrap files and the OpenCode `instructions` entry that earlier versions added.
 
-`agents/skills-install` installs the `atqamz/skills` release pinned in `agents/skills.ref` with `gh skill` into `~/.agents/skills`, `~/.claude/skills`, and `~/.config/opencode/skills`. Codex and omp read `~/.agents/skills`.
+`agents/skills-install` installs the `atqamz/skills` release pinned in `agents/skills.ref` with `gh skill` into `~/.agents/skills`, `~/.claude/skills`, and `~/.config/opencode/skills`. Codex and omp read `~/.agents/skills`. It installs over the old copies and removes the skills that the pinned release no longer has only after every install succeeded. A file that a release drops from a skill it keeps stays until the skill folder is deleted.
 
 `gh skill` injects source metadata and treats pinned skills as fixed. `gh skill update` skips them; bump `agents/skills.ref` and rerun `agents/skills-install` to move. To change skill content, open a pull request in `atqamz/skills`; `ci.yaml` checks it, and a green `main` lets `cd.yaml` publish `v0.3.<run-number>` automatically, then bump the pin here.
 
