@@ -131,7 +131,7 @@ Universe owns `agents/GLOBAL.md` and the `agents/skills.ref` pin. `atqamz/skills
 | Antigravity | `~/.gemini/AGENTS.md` | [rules](https://antigravity.google/docs/rules-workflows) |
 | pi | `~/.pi/agent/AGENTS.md` | [context files](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/configuration.md#context-files) |
 
-There is no `~/AGENTS.md`: Codex and OpenCode also read `AGENTS.md` from the folder they work in or its parents, so a copy in `$HOME` would load the same rules twice. `agents/link` removes the `~/AGENTS.md` link, the `~/CODING.md` link, the marked bootstrap files and the OpenCode `instructions` entry that earlier versions added.
+There is no `~/AGENTS.md`: Codex and OpenCode also read `AGENTS.md` from the folder they work in or its parents, so a copy in `$HOME` would load the same rules twice. `agents/link` removes the `~/AGENTS.md` link, the `~/CODING.md` link, the unedited bootstrap files and the OpenCode `instructions` entry that earlier versions added.
 
 `agents/skills-install` installs the `atqamz/skills` release pinned in `agents/skills.ref` with `gh skill` into `~/.agents/skills`, `~/.claude/skills`, and `~/.config/opencode/skills`. Codex and omp read `~/.agents/skills`.
 

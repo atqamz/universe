@@ -5,6 +5,17 @@ root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd -- "$root/.." && pwd)"
 bootstrap_marker='<!-- universe bootstrap: managed by ~/universe/agents/link -->'
 
+is_bootstrap() {
+  local line
+
+  for line in '@~/AGENTS.md' 'Read and follow ~/AGENTS.md before acting.'; do
+    if printf '%s\n' "$bootstrap_marker" "$line" | cmp -s -- - "$1"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 link_global() {
   local target="$1"
   local source_real target_real
@@ -24,7 +35,7 @@ link_global() {
         return 1
         ;;
     esac
-  elif [ -f "$target" ] && grep -qF -- "$bootstrap_marker" "$target"; then
+  elif [ -f "$target" ] && is_bootstrap "$target"; then
     rm -f -- "$target"
   elif [ -e "$target" ]; then
     echo "refusing to replace existing path: $target" >&2
@@ -64,22 +75,30 @@ remove_owned_symlink "$HOME/AGENTS.md" || true
 remove_owned_symlink "$HOME/CODING.md" || true
 
 if [ -f "$HOME/.agents/AGENTS.md" ] && [ ! -L "$HOME/.agents/AGENTS.md" ] && grep -qF -- "$bootstrap_marker" "$HOME/.agents/AGENTS.md"; then
-  rm -f -- "$HOME/.agents/AGENTS.md"
-  echo "removed $HOME/.agents/AGENTS.md"
+  if is_bootstrap "$HOME/.agents/AGENTS.md"; then
+    rm -f -- "$HOME/.agents/AGENTS.md"
+    echo "removed $HOME/.agents/AGENTS.md"
+  else
+    echo "refusing to remove existing file: $HOME/.agents/AGENTS.md" >&2
+  fi
 fi
 
 opencode_config="$HOME/.config/opencode/opencode.json"
 if [ -f "$opencode_config" ] && grep -qF -- "$HOME/AGENTS.md" "$opencode_config"; then
   if command -v jq >/dev/null 2>&1; then
     tmp="$(mktemp)"
-    jq --arg p "$HOME/AGENTS.md" '
+    if jq --arg p "$HOME/AGENTS.md" '
       if ((.instructions // []) | index($p)) then
         .instructions -= [$p] | if .instructions == [] then del(.instructions) else . end
       else .
       end
-    ' "$opencode_config" > "$tmp"
-    mv -- "$tmp" "$opencode_config"
-    echo "updated $opencode_config"
+    ' "$opencode_config" > "$tmp"; then
+      cat -- "$tmp" > "$opencode_config"
+      echo "updated $opencode_config"
+    else
+      echo "warning: cannot parse $opencode_config, remove $HOME/AGENTS.md from it by hand" >&2
+    fi
+    rm -f -- "$tmp"
   else
     echo "jq is required to remove $HOME/AGENTS.md from $opencode_config" >&2
     exit 1
